@@ -12,6 +12,8 @@ import justfatlard.pandorical.api.ComponentType;
 import justfatlard.pandorical.api.PandoricalApi;
 import justfatlard.pandorical.api.ScreenBuilder;
 import justfatlard.pandorical.protocol.ComponentUpdate;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -61,6 +63,9 @@ public final class HopperScreen {
 			PandoricalApi.screens().onAction(TYPE, SLOT + which, (player, data) -> toggleSlot(player, which));
 		}
 		PandoricalApi.screens().onClose(TYPE, player -> open.remove(player.getUUID()));
+		// A screen still open when its player leaves, or the world closes, is never answered by onClose.
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> open.remove(handler.getPlayer().getUUID()));
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> open.clear());
 	}
 
 	/** Whether this player's client can draw a Pandorical screen at all. */
