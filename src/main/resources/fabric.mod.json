@@ -3,7 +3,7 @@
   "id": "hopper-template",
   "version": "${version}",
   "name": "Hopper Template",
-  "description": "Hoppers that keep a sample in each slot, a five-item filter out of the box",
+  "description": "Hoppers that keep a sample in each slot and shut the unused ones: a five-item filter",
   "authors": [
     "justfatlard"
   ],
