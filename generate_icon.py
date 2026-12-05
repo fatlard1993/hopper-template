@@ -1,12 +1,21 @@
 #!/usr/bin/env python3
-"""Generate Hopper Template's mod menu icon: a hopper with one item it will not let go of.
+"""Generate Hopper Template's mod menu icon: a hopper made into a filter. On
+the light grey of a container screen, the hopper's five slots run across the
+top: iron, gold and redstone each kept as a sample, and the two unused slots
+shut, a barrier in each so nothing can go in. Under them sits the hopper
+itself, seen three-quarter from above the way a Minecraft inventory block is
+drawn.
 
-The mod is a hopper that holds something back, so the icon is the hopper item with a single piece
-sitting in its mouth and a bar under it. One item, not a stack: what the hopper keeps is a sample
-of what the slot is for, and a sample is one.
+The hopper is vanilla's hopper model, element by element, every face a vanilla
+texture at 3x, sheared to the view, never resampled or smoothed, and lit top,
+left and right like the game's own block icons. The slots are vanilla's slot
+sprite stretched the way the game stretches a GUI sprite, the items and the
+barrier vanilla item sprites at 1:1, and the panel vanilla's container colours.
 
-Pure stdlib PNG reader and writer (zlib + struct) so it runs without Pillow, the same script
-generated art approach as the rest of the suite. Deterministic: re-running produces identical bytes.
+Pure stdlib PNG reader and writer (zlib + struct) so it runs without Pillow,
+the same script generated art approach as the rest of the suite.
+Deterministic: re-running produces identical bytes. Source pixels are read
+straight out of the vanilla Minecraft jar.
 
 Usage: python3 generate_icon.py [path/to/minecraft.jar]
 """
@@ -21,12 +30,11 @@ import zlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "src/main/resources/assets/hopper-template/icon.png")
 
-CLEAR = (0, 0, 0, 0)
 _JAR = None
 
 
 def minecraft_version():
-    """The version this mod targets, so the sprite is cut from the same jar the
+    """The version this mod targets, so the icon is cut from the same jar the
     mod is built against rather than whatever happens to be cached."""
     path = os.path.join(HERE, "gradle.properties")
     if not os.path.exists(path):
@@ -162,7 +170,8 @@ def decode_png(data):
             elif ctype == 4:
                 row.append((out[i], out[i], out[i], out[i + 1]))
             elif ctype == 0:
-                row.append((out[i], out[i], out[i], 255))
+                key = trns and out[i] == struct.unpack(">H", trns[:2])[0]
+                row.append((out[i], out[i], out[i], 0 if key else 255))
             else:
                 r, g, b = palette[out[i] * 3:out[i] * 3 + 3]
                 a = trns[out[i]] if trns and out[i] < len(trns) else 255
@@ -190,57 +199,210 @@ def write_png(path, pixels):
     print("wrote %s (%dx%d)" % (path, width, height))
 
 
-def scale(pixels, n):
-    """Nearest neighbour only: these are pixel textures, never smooth them."""
-    return [[px for px in row for _ in range(n)] for row in pixels for _ in range(n)]
-
-
-def blank(size=16):
-    return [[CLEAR] * size for _ in range(size)]
-
-
-def stamp(sprite, art, left, top):
-    """Lay art onto the sprite at (left, top); transparent source pixels leave
-    the sprite alone."""
-    for y, row in enumerate(art):
-        for x, px in enumerate(row):
-            if px[3] and 0 <= top + y < len(sprite) and 0 <= left + x < len(sprite[0]):
-                sprite[top + y][left + x] = px
-    return sprite
-
-
-def crop(pixels, left, top, width, height):
-    return [row[left:left + width] for row in pixels[top:top + height]]
+def shade(px, factor):
+    return (min(255, int(px[0] * factor)), min(255, int(px[1] * factor)),
+            min(255, int(px[2] * factor)), px[3])
 
 
 
-def fill(colour, size=16):
-    return [[colour] * size for _ in range(size)]
+def tint(px, colour):
+    return (px[0] * colour[0] // 255, px[1] * colour[1] // 255,
+            px[2] * colour[2] // 255, px[3])
 
 
-GROUND = (38, 40, 48, 255)      # dark, so the hopper's grey reads against it
-HELD = (228, 196, 84, 255)      # the piece being kept
-HELD_DARK = (150, 118, 34, 255)
-BAR = (86, 170, 96, 255)        # the bar that says it stays
+
+SIZE = 128
+SKY = (0x8E, 0xB4, 0xEC, 0xFF)
+RIM = (0x16, 0x17, 0x1C, 0xFF)
+TOP, LEFT, RIGHT = 1.0, 0.82, 0.6
+
+
+def shade(px, factor):
+    return (min(255, int(px[0] * factor)), min(255, int(px[1] * factor)),
+            min(255, int(px[2] * factor)), px[3])
+
+
+def tint(px, colour):
+    return (px[0] * colour[0] // 255, px[1] * colour[1] // 255,
+            px[2] * colour[2] // 255, px[3])
+
+
+def over(base, top):
+    """Lay top over base where top is opaque (vanilla's overlays are 0 or 255)."""
+    return [[t if t[3] else b for b, t in zip(rb, rt)] for rb, rt in zip(base, top)]
+
+
+class Canvas:
+    """A 128px square drawn in the isometric view of a Minecraft inventory
+    block: x runs down to the right, z down to the left, y up. One texture
+    pixel covers K screen units, so every face is a vanilla texture at a
+    whole-number scale, sheared to the view but never resampled; a depth
+    buffer sorts what hides what."""
+
+    def __init__(self, ox, oy, k, ground=SKY):
+        self.ox, self.oy, self.k = ox, oy, k
+        self.px = [[ground] * SIZE for _ in range(SIZE)]
+        self.depth = [[None] * SIZE for _ in range(SIZE)]
+
+    def put(self, sx, sy, d, colour):
+        if 0 <= sx < SIZE and 0 <= sy < SIZE and colour[3]:
+            if self.depth[sy][sx] is None or d >= self.depth[sy][sx]:
+                self.depth[sy][sx] = d
+                self.px[sy][sx] = colour
+
+    def box(self, x0, y0, z0, w, h, d, left, right=None, top=None):
+        """A solid box in texture pixels from (x0, y0, z0), w along x, h up,
+        d along z. left is the texture of the face toward +z, right toward +x;
+        a face's texture is read from its top-left corner."""
+        k = self.k
+        right = right or left
+        top = top or left
+        x0, y0, z0 = x0 * k, y0 * k, z0 * k
+        x1, y1, z1 = x0 + w * k, y0 + h * k, z0 + d * k
+        xs = [x - z for x in (x0, x1) for z in (z0, z1)]
+        ys = [(x + z) / 2 - y for x in (x0, x1) for z in (z0, z1) for y in (y0, y1)]
+        for sy in range(int(min(ys)) + self.oy - 1, int(max(ys)) + self.oy + 2):
+            for sx in range(int(min(xs)) + self.ox - 1, int(max(xs)) + self.ox + 1):
+                X = sx - self.ox + 0.5
+                Y = sy - self.oy + 0.5
+                s = 2 * (Y + y1)
+                x, z = (s + X) / 2, (s - X) / 2
+                if top and x0 <= x < x1 and z0 <= z < z1:
+                    self.face(sx, sy, x + y1 + z, top, (x - x0) // k, (z - z0) // k, TOP)
+                    continue
+                z = x1 - X
+                y = (x1 + z) / 2 - Y
+                if z0 <= z < z1 and y0 <= y < y1:
+                    self.face(sx, sy, x1 + y + z, right, (z1 - z) // k, (y1 - y) // k, RIGHT)
+                    continue
+                x = X + z1
+                y = (x + z1) / 2 - Y
+                if x0 <= x < x1 and y0 <= y < y1:
+                    self.face(sx, sy, x + y + z1, left, (x - x0) // k, (y1 - y) // k, LEFT)
+
+    def face(self, sx, sy, d, tex, u, v, light):
+        u, v = int(u), int(v)
+        self.put(sx, sy, d, shade(tex[v % len(tex)][u % len(tex[0])], light))
+
+    def sprite(self, cx, y0, cz, tex, scale=None, light=1.0):
+        """A flat sprite standing on the plane x + z = cx + cz, which this view
+        shows face on: a crossed plant's front quad, or an item in the air.
+        (cx, y0, cz) is the middle of its bottom edge, in texture pixels."""
+        k = scale or self.k
+        X0, Z0, Y0 = cx * self.k, cz * self.k, y0 * self.k
+        w, h = len(tex[0]), len(tex)
+        bx = int(X0 - Z0) + self.ox - w * k // 2
+        by = int((X0 + Z0) / 2 - Y0) + self.oy - h * k
+        for v in range(h):
+            for u in range(w):
+                c = tex[v][u]
+                if not c[3]:
+                    continue
+                for dy in range(k):
+                    for dx in range(k):
+                        self.put(bx + u * k + dx, by + v * k + dy, X0 + Z0 + Y0 + 1, shade(c, light))
+
+    def rimmed(self, rim=RIM):
+        out = [row[:] for row in self.px]
+        for y in range(SIZE):
+            for x in range(SIZE):
+                if self.depth[y][x] is not None:
+                    continue
+                if any(0 <= y + dy < SIZE and 0 <= x + dx < SIZE
+                       and self.depth[y + dy][x + dx] is not None
+                       for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1))):
+                    out[y][x] = rim
+        return out
+
+
+PANEL = (0xC6, 0xC6, 0xC6, 0xFF)
+BLACK = (0x00, 0x00, 0x00, 0xFF)
+WHITE = (0xFF, 0xFF, 0xFF, 0xFF)
+EDGE = (0x55, 0x55, 0x55, 0xFF)
+
+
+def textures():
+    t = {n: vanilla("block/%s.png" % n) for n in ("hopper_outside", "hopper_inside", "hopper_top")}
+    for n in ("iron_ingot", "gold_ingot", "redstone", "barrier"):
+        t[n] = vanilla("item/%s.png" % n)
+    t["slot"] = vanilla("gui/sprites/container/slot.png")
+    return t
+
+
+def hopper(c, t, x, y, z):
+    """Vanilla's hopper model, element by element."""
+    side, inside, top = t["hopper_outside"], t["hopper_inside"], t["hopper_top"]
+
+    def el(x0, y0, z0, x1, y1, z1, up):
+        rows = side[16 - y1:16 - y0]
+        c.box(x + x0, y + y0, z + z0, x1 - x0, y1 - y0, z1 - z0,
+              [r[x0:x1] for r in rows], [r[16 - z1:16 - z0] for r in rows], up)
+
+    el(0, 10, 0, 16, 11, 16, inside)
+    el(0, 11, 0, 2, 16, 16, top)
+    el(14, 11, 0, 16, 16, 16, top)
+    el(2, 11, 0, 14, 16, 2, top)
+    el(2, 11, 14, 14, 16, 16, top)
+    el(4, 4, 4, 12, 10, 12, inside)
+    el(6, 0, 6, 10, 4, 10, inside)
+
+
+def stretch(c, x, y, w, h, sprite):
+    """Nine-slice an 18px GUI sprite to w x h: its 1px edges kept, the middle
+    repeated, the way the game draws a GUI sprite larger than itself."""
+    n = len(sprite)
+    for j in range(h):
+        v = 0 if j == 0 else (n - 1 if j == h - 1 else 1 + (j - 1) % (n - 2))
+        for i in range(w):
+            u = 0 if i == 0 else (n - 1 if i == w - 1 else 1 + (i - 1) % (n - 2))
+            c.put(x + i, y + j, 1e9, sprite[v][u])
+
+
+def panel(c, x, y, w, h):
+    """Vanilla's container background: black outline, white top-left bevel,
+    grey bottom-right, the light grey field."""
+    for j in range(h):
+        for i in range(w):
+            if i == 0 or j == 0 or i == w - 1 or j == h - 1:
+                col = BLACK
+            elif i <= 2 and j <= 2 or (i <= 2 or j <= 2) and i < w - 3 and j < h - 3:
+                col = WHITE
+            elif i >= w - 3 or j >= h - 3:
+                col = EDGE
+            else:
+                col = PANEL
+            c.put(x + i, y + j, 1e9, col)
+
+
+def blit(c, x, y, tex, k=1):
+    for v, row in enumerate(tex):
+        for u, p in enumerate(row):
+            if p[3]:
+                for dy in range(k):
+                    for dx in range(k):
+                        c.put(x + u * k + dx, y + v * k + dy, 2e9, p)
+
+
+SAMPLES = ("iron_ingot", "gold_ingot", "redstone", None, None)
 
 
 def build_icon():
-    sprite = fill(GROUND)
-    stamp(sprite, vanilla("item/hopper.png"), 0, 0)
-
-    # The piece the hopper is holding on to, sat in the mouth of the funnel.
-    for x in range(6, 10):
-        sprite[8][x] = HELD_DARK if x in (6, 9) else HELD
-    for x in range(7, 9):
-        sprite[7][x] = HELD
-
-    # And the bar under it: this one is not going anywhere.
-    for x in range(5, 11):
-        sprite[11][x] = BAR
-    return scale(sprite, 8)
+    t = textures()
+    c = Canvas(64, 86, 3, PANEL)
+    panel(c, 0, 0, SIZE, SIZE)
+    c.depth = [[None] * SIZE for _ in range(SIZE)]
+    hopper(c, t, 0, 0, 0)
+    c.px = c.rimmed(EDGE)
+    # the five slots across the top, drawn the size the panel can hold:
+    # three keep a sample, the two not in use are shut
+    s = 24
+    x0 = (SIZE - 5 * s) // 2
+    for i, item in enumerate(SAMPLES):
+        x = x0 + i * s
+        stretch(c, x, 6, s, s, t["slot"])
+        blit(c, x + 4, 10, t[item or "barrier"])
+    return c.px
 
 
 if __name__ == "__main__":
-    icon = build_icon()
-    assert len(icon) == 128 and len(icon[0]) == 128, "mod menu icons are 128x128"
-    write_png(OUT, icon)
+    write_png(OUT, build_icon())
