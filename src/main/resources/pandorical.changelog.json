@@ -3,6 +3,10 @@
 		"A hopper that keeps a sample in each slot and can shut the slots it is not using, which is a five-item filter made out of a hopper's own rules."
 	],
 	"versions": {
+		"1.0.6": [
+			"The hopper a player has open is forgotten when they leave, and everyone's when the server stops.",
+			"A mod menu icon: a hopper under its five slots, iron, gold and redstone kept as samples and the two unused slots barred."
+		],
 		"1.0.5": [
 			"Describes itself in one short line of what it adds."
 		],
