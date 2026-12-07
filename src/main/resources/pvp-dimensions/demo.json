@@ -1,5 +1,6 @@
 {
   "demo": {
+    "guide": { "name": "Templater", "disguise": "minecraft:villager" },
     "name": "Hopper Template",
     "icon": "minecraft:hopper",
     "about": [
