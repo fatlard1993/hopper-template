@@ -9,7 +9,8 @@
 	"entrypoints": {
 		"fabric-client-gametest": [
 			"justfatlard.hopper_template.gametest.SmokeTest",
-			"justfatlard.hopper_template.gametest.Showcase"
+			"justfatlard.hopper_template.gametest.Showcase",
+			"justfatlard.hopper_template.gametest.SlotsSitWhereTheyShow"
 		]
 	},
 	"depends": {
