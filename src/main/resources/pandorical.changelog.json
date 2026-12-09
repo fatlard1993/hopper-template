@@ -3,6 +3,9 @@
 		"A hopper that keeps a sample in each slot and can shut the slots it is not using, which is a five-item filter made out of a hopper's own rules."
 	],
 	"versions": {
+		"1.0.9": [
+			"Runs on Minecraft 26.4, and builds against Fabric API 0.169.2 and Loader 0.20.1, the suite's pin."
+		],
 		"1.0.8": [
 			"The demo's guide is Templater as a villager, where npcd is installed."
 		],
