@@ -8,14 +8,14 @@ A hopper that keeps a sample in each slot and shuts the ones it is not using: a 
 
 Right-click a hopper: under each of its five slots is a switch, and one more for the hopper itself.
 
-- **Keep** - no slot gives up its last item. Whatever is left there stays as a sample of what that slot is for.
-- **Off** - that slot takes nothing and gives nothing, by hand or by hopper. It is shown locked, so you cannot put something into a slot that would never give it back.
+- **Keep**: no slot gives up its last item. Whatever is left there stays as a sample of what that slot is for.
+- **Off**: that slot takes nothing and gives nothing, by hand or by hopper. It is shown locked, so you cannot put something into a slot that would never give it back.
 
 ## Why that makes a filter
 
 A hopper takes an incoming item into a slot already holding that item, or into an empty one. So:
 
-1. Put one of each item you want through - up to five.
+1. Put one of each item you want through, up to five.
 2. Turn **Keep** on, so those samples never leave.
 3. Switch **off** any slot you are not using.
 
