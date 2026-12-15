@@ -1,12 +1,12 @@
 # Hopper Template
 
-A Fabric mod that lets a hopper keep a sample in each slot, and shut the slots it is not using. Between the two, a hopper becomes a five-item filter.
+A hopper that keeps a sample in each slot and shuts the ones it is not using: a five-item filter made out of a hopper's own rules.
 
 ![A hopper made into a filter: iron, gold and redstone kept as samples, Keep on, and the two unused slots shut](screenshots/filter-screen.png)
 
 ## The two switches
 
-Sneak is not needed: right-click a hopper and its screen has the five slots, a switch under each one, and one more switch for the hopper itself.
+Right-click a hopper: under each of its five slots is a switch, and one more for the hopper itself.
 
 - **Keep** - no slot gives up its last item. Whatever is left there stays as a sample of what that slot is for.
 - **Off** - that slot takes nothing and gives nothing, by hand or by hopper. It is shown locked, so you cannot put something into a slot that would never give it back.
@@ -27,14 +27,16 @@ There are now no empty slots to catch anything else, and every remaining slot al
 - The settings live on the hopper, so they save, load, and travel with it.
 - Feed the filter with more than one of each item if you want it to pass items on. One of an item with **Keep** on is a sample and stays put; the second one through is the one that moves.
 
-## Installing
+## For server owners
+
+### Installing
 
 Server-side, and Pandorical is required on the server. A player needs Pandorical on their client to change the switches; without it they get the vanilla hopper screen, and switches already set keep working.
 
-## Development
+### Development
 
 Installing is in [DEVELOPMENT.md](DEVELOPMENT.md).
 
-## License
+### License
 
 MIT, see [LICENSE](LICENSE).
