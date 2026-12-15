@@ -10,12 +10,8 @@
 		"1.0.8": [
 			"The demo's guide is Templater as a villager, where npcd is installed."
 		],
-		"1.0.7": [
-			"Describes itself as what a player sets up: samples kept, the rest shut, a five-item filter."
-		],
 		"1.0.6": [
-			"The hopper a player has open is forgotten when they leave, and everyone's when the server stops.",
-			"A mod menu icon: a hopper under its five slots, iron, gold and redstone kept as samples and the two unused slots barred."
+			"The hopper a player has open is forgotten when they leave, and everyone's when the server stops."
 		],
 		"1.0.4": [
 			"A demo to play in PvP Dimensions' onboarding."
