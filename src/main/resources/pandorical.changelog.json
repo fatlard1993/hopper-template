@@ -4,9 +4,6 @@
 	],
 	"group": "Redstone",
 	"versions": {
-		"1.0.9": [
-			"Runs on Minecraft 26.4."
-		],
 		"1.0.8": [
 			"Templater, a villager, meets you in its demo."
 		],
