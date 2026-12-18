@@ -8,7 +8,7 @@ A hopper that keeps a sample in each slot and shuts the ones it is not using: a 
 
 ## The two switches
 
-Right-click a hopper: under each of its five slots is a switch, and one more for the hopper itself.
+Right-click a hopper: under each of its five slots is an **Off** switch, and one **Keep** switch, up by the title, for the whole hopper.
 
 - **Keep**: no slot gives up its last item. Whatever is left there stays as a sample of what that slot is for.
 - **Off**: that slot takes nothing and gives nothing, by hand or by hopper. It is shown locked, so you cannot put something into a slot that would never give it back.
@@ -33,7 +33,7 @@ There are now no empty slots to catch anything else, and every remaining slot al
 
 ### Installing
 
-Server-side, and Pandorical is required on the server. A player needs Pandorical on their client to change the switches; without it they get the vanilla hopper screen, and switches already set keep working.
+Server-side, with [Fabric API](https://modrinth.com/mod/fabric-api), and [Pandorical](https://github.com/fatlard1993/pandorical) is required on the server. A player needs Pandorical on their client to change the switches; without it they get the vanilla hopper screen, and switches already set keep working.
 
 ### Development
 
