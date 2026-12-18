@@ -1,5 +1,7 @@
 # Hopper Template
 
+<a href="https://fatlard1993.github.io/ender-index/mod/github/fatlard1993/hopper-template"><img src="https://fatlard1993.github.io/ender-index/badge.svg" alt="Listed on ender index" height="20"></a>
+
 A hopper that keeps a sample in each slot and shuts the ones it is not using: a five-item filter made out of a hopper's own rules.
 
 ![A hopper made into a filter: iron, gold and redstone kept as samples, Keep on, and the two unused slots shut](screenshots/filter-screen.png)
