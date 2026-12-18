@@ -1,6 +1,6 @@
 # Hopper Template
 
-<a href="https://fatlard1993.github.io/ender-index/mod/github/fatlard1993/hopper-template"><img src="https://fatlard1993.github.io/ender-index/badge.svg" alt="Listed on ender index" height="20"></a>
+<a href="https://fatlard1993.github.io/ender-index/mod/github/fatlard1993/hopper-template"><img src="https://fatlard1993.github.io/ender-index/badge.svg" alt="Get it on ender index"></a>
 
 A hopper that keeps a sample in each slot and shuts the ones it is not using: a five-item filter made out of a hopper's own rules.
 
